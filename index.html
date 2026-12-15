@@ -38,6 +38,32 @@
       border-bottom: 1px solid var(--border);
       text-align: center;
     }
+    .stats-bar {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    .stat-label {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
     h1 {
       margin: 0;
       font-size: clamp(1.35rem, 4.5vw, 1.85rem);
@@ -200,6 +226,21 @@
       <h1>Bobby Customized Sticker Portal</h1>
     </header>
 
+    <section class="stats-bar" aria-label="Generated names counter">
+      <div class="stat-box">
+        <div id="statToday" class="stat-value">0</div>
+        <div class="stat-label">Today</div>
+      </div>
+      <div class="stat-box">
+        <div id="statWeekly" class="stat-value">0</div>
+        <div class="stat-label">Weekly</div>
+      </div>
+      <div class="stat-box">
+        <div id="statMonthly" class="stat-value">0</div>
+        <div class="stat-label">Monthly</div>
+      </div>
+    </section>
+
     <section class="generator-card">
       <form id="genForm" class="form-col">
         <input id="nameInput" type="text" placeholder="Enter your name" maxlength="60" required autocomplete="off">
@@ -285,10 +326,76 @@
     const folderNameLabel = document.getElementById("folderNameLabel");
     const zipDownloadBtn = document.getElementById("zipDownloadBtn");
     const cardsGrid = document.getElementById("cardsGrid");
+    const statToday = document.getElementById("statToday");
+    const statWeekly = document.getElementById("statWeekly");
+    const statMonthly = document.getElementById("statMonthly");
 
+    const STATS_KEY = "bobby_sticker_stats_v1";
     const templateCache = new Map();
     let currentSet = null;
     let activeUrls = [];
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function localDateKey(d = new Date()) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function localMonthKey(d = new Date()) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    }
+
+    function startOfWeekKey(d = new Date()) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay();
+      const diffToMonday = day === 0 ? 6 : day - 1;
+      copy.setDate(copy.getDate() - diffToMonday);
+      return localDateKey(copy);
+    }
+
+    function loadStats(now = new Date()) {
+      const mKey = localMonthKey(now);
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Reset automatically when a new month begins (1st of the month or later).
+          if (parsed && parsed.monthKey === mKey && Array.isArray(parsed.days)) {
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      const fresh = { monthKey: mKey, days: [] };
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(fresh)); } catch (_) {}
+      return fresh;
+    }
+
+    function renderStats(now = new Date()) {
+      const stats = loadStats(now);
+      const todayKey = localDateKey(now);
+      const weekStart = startOfWeekKey(now);
+      let todayCount = 0;
+      let weeklyCount = 0;
+      for (const day of stats.days) {
+        if (day === todayKey) todayCount++;
+        if (day >= weekStart && day <= todayKey) weeklyCount++;
+      }
+      statToday.textContent = String(todayCount);
+      statWeekly.textContent = String(weeklyCount);
+      statMonthly.textContent = String(stats.days.length);
+    }
+
+    function recordDownloadIfNeeded() {
+      if (!currentSet || currentSet.counted) return;
+      currentSet.counted = true;
+      const now = new Date();
+      const stats = loadStats(now);
+      stats.days.push(localDateKey(now));
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {}
+      renderStats(now);
+    }
 
     function sanitizeFolderName(name) {
       const cleaned = name.trim().replace(/[<>:"/\\|?*]+/g, "_").replace(/[. ]+$/, "");
@@ -485,6 +592,7 @@
       cardsGrid.querySelectorAll("button[data-idx]").forEach(btn => {
         btn.addEventListener("click", () => {
           const item = items[Number(btn.dataset.idx)];
+          recordDownloadIfNeeded();
           triggerDownload(item.blob, `${folderName} - ${item.filename}`);
         });
       });
@@ -519,7 +627,7 @@
         for (const spec of SPECS) {
           items.push(await renderSticker(spec, displayName));
         }
-        currentSet = { displayName, folderName, items };
+        currentSet = { displayName, folderName, items, counted: false };
         renderSet(folderName, items);
         setStatus(`Preview ready for "${displayName}". Click Download All 4 Images (ZIP) or download individually.`, "ok");
       } catch (err) {
@@ -543,6 +651,7 @@
           folder.file(item.filename, item.blob);
         }
         const zipBlob = await zip.generateAsync({ type: "blob" });
+        recordDownloadIfNeeded();
         triggerDownload(zipBlob, `${currentSet.folderName}.zip`);
       } finally {
         zipDownloadBtn.disabled = false;
@@ -553,6 +662,8 @@
       e.preventDefault();
       generateAll(nameInput.value);
     });
+
+    renderStats();
   </script>
 </body>
 </html>

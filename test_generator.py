@@ -19,6 +19,8 @@ def test_netlify_static_assets():
     html = (WORKSPACE_DIR / "index.html").read_text(encoding="utf-8")
     assert "Bobby Customized Sticker Portal" in html
     assert "assets/jszip.min.js" in html
+    for elem_id in ("statToday", "statWeekly", "statMonthly", "bobby_sticker_stats_v1"):
+        assert elem_id in html
 
     for spec in SPECS:
         tpl = WORKSPACE_DIR / "assets" / "templates" / f"{spec.key}.png"
