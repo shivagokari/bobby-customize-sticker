@@ -19,7 +19,8 @@ def test_netlify_static_assets():
     html = (WORKSPACE_DIR / "index.html").read_text(encoding="utf-8")
     assert "Bobby Customized Sticker Portal" in html
     assert "assets/jszip.min.js" in html
-    for elem_id in ("statToday", "statWeekly", "statMonthly", "bobby_sticker_stats_v1"):
+    assert "Noto Serif" not in html
+    for elem_id in ("statToday", "statWeekly", "statMonthly", "resetToday", "resetWeekly", "resetMonthly", "bobby_sticker_stats_v2"):
         assert elem_id in html
 
     for spec in SPECS:

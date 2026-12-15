@@ -6,7 +6,7 @@
   <title>Bobby Customized Image Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@1,700&family=Roboto:ital,wght@1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@1,700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070709;
@@ -64,6 +64,19 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+    .reset-btn {
+      margin-top: 8px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #fff;
+      background: #dc2626;
+      border: 1px solid #ef4444;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .reset-btn:hover { opacity: 0.88; }
     h1 {
       margin: 0;
       font-size: clamp(1.35rem, 4.5vw, 1.85rem);
@@ -230,14 +243,17 @@
       <div class="stat-box">
         <div id="statToday" class="stat-value">0</div>
         <div class="stat-label">Today</div>
+        <button id="resetToday" class="reset-btn" type="button">Reset</button>
       </div>
       <div class="stat-box">
         <div id="statWeekly" class="stat-value">0</div>
         <div class="stat-label">Weekly</div>
+        <button id="resetWeekly" class="reset-btn" type="button">Reset</button>
       </div>
       <div class="stat-box">
         <div id="statMonthly" class="stat-value">0</div>
         <div class="stat-label">Monthly</div>
+        <button id="resetMonthly" class="reset-btn" type="button">Reset</button>
       </div>
     </section>
 
@@ -274,8 +290,7 @@
         cx: 0.50,
         cy: 0.594,
         maxW: 0.87,
-        maxH: 0.076,
-        style: "serif"
+        maxH: 0.076
       },
       {
         key: "square",
@@ -287,8 +302,7 @@
         cx: 0.505,
         cy: 0.614,
         maxW: 0.84,
-        maxH: 0.102,
-        style: "serif"
+        maxH: 0.102
       },
       {
         key: "left",
@@ -300,8 +314,7 @@
         cx: 0.50,
         cy: 0.376,
         maxW: 0.72,
-        maxH: 0.132,
-        style: "sans"
+        maxH: 0.132
       },
       {
         key: "right",
@@ -313,8 +326,7 @@
         cx: 0.50,
         cy: 0.376,
         maxW: 0.72,
-        maxH: 0.142,
-        style: "sans"
+        maxH: 0.142
       }
     ];
 
@@ -329,8 +341,11 @@
     const statToday = document.getElementById("statToday");
     const statWeekly = document.getElementById("statWeekly");
     const statMonthly = document.getElementById("statMonthly");
+    const resetToday = document.getElementById("resetToday");
+    const resetWeekly = document.getElementById("resetWeekly");
+    const resetMonthly = document.getElementById("resetMonthly");
 
-    const STATS_KEY = "bobby_sticker_stats_v1";
+    const STATS_KEY = "bobby_sticker_stats_v2";
     const templateCache = new Map();
     let currentSet = null;
     let activeUrls = [];
@@ -393,6 +408,22 @@
       const now = new Date();
       const stats = loadStats(now);
       stats.days.push(localDateKey(now));
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {}
+      renderStats(now);
+    }
+
+    function resetStats(scope) {
+      const now = new Date();
+      const stats = loadStats(now);
+      const todayKey = localDateKey(now);
+      const weekStart = startOfWeekKey(now);
+      if (scope === "today") {
+        stats.days = stats.days.filter(d => d !== todayKey);
+      } else if (scope === "weekly") {
+        stats.days = stats.days.filter(d => !(d >= weekStart && d <= todayKey));
+      } else {
+        stats.days = [];
+      }
       try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {}
       renderStats(now);
     }
@@ -463,20 +494,18 @@
       return new Blob([out], { type: "image/png" });
     }
 
-    function fontString(style, sizePx) {
-      return style === "serif"
-        ? `italic 700 ${sizePx}px "Times New Roman", "Noto Serif", Times, serif`
-        : `italic 700 ${sizePx}px "Arial", "Roboto", "Helvetica Neue", sans-serif`;
+    function fontString(sizePx) {
+      return `italic 700 ${sizePx}px "Arial", "Roboto", "Helvetica Neue", sans-serif`;
     }
 
     function drawMetallicChromeText(ctx, text, spec, widthPx, heightPx) {
-      const stretch = spec.style === "serif" ? 1.06 : 1.12;
+      const stretch = 1.12;
       const maxW = widthPx * spec.maxW;
       const maxH = heightPx * spec.maxH;
 
       const refSize = 240;
       ctx.save();
-      ctx.font = fontString(spec.style, refSize);
+      ctx.font = fontString(refSize);
       const refMetrics = ctx.measureText(text);
       const refAscent = refMetrics.actualBoundingBoxAscent || refSize * 0.75;
       const refDescent = refMetrics.actualBoundingBoxDescent || refSize * 0.18;
@@ -485,7 +514,7 @@
       const scale = Math.min(maxW / refW, maxH / refH);
       const fontSize = Math.max(16, Math.floor(refSize * scale));
 
-      ctx.font = fontString(spec.style, fontSize);
+      ctx.font = fontString(fontSize);
       const m = ctx.measureText(text);
       const ascent = m.actualBoundingBoxAscent || fontSize * 0.75;
       const descent = m.actualBoundingBoxDescent || fontSize * 0.18;
@@ -499,7 +528,7 @@
       textCanvas.height = Math.ceil(heightPx * 0.35);
       const localBaselineY = textCanvas.height / 2 + (ascent - descent) / 2;
       const tctx = textCanvas.getContext("2d");
-      tctx.font = fontString(spec.style, fontSize);
+      tctx.font = fontString(fontSize);
       tctx.textAlign = "center";
       tctx.textBaseline = "alphabetic";
 
@@ -657,6 +686,10 @@
         zipDownloadBtn.disabled = false;
       }
     });
+
+    resetToday.addEventListener("click", () => resetStats("today"));
+    resetWeekly.addEventListener("click", () => resetStats("weekly"));
+    resetMonthly.addEventListener("click", () => resetStats("monthly"));
 
     form.addEventListener("submit", e => {
       e.preventDefault();
