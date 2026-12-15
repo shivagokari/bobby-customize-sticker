@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bobby Customized Image Generator</title>
+  <style>
+    :root {
+      --bg: #070709;
+      --panel: #111216;
+      --panel-2: #181a20;
+      --border: #262933;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --red: #e11d2e;
+      --red-glow: rgba(225, 29, 46, 0.32);
+      --chrome: linear-gradient(180deg, #ffffff 0%, #c8cdd6 48%, #7f8590 52%, #e6eaf0 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, rgba(225, 29, 46, 0.14), transparent 42%), var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+    }
+    header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+      letter-spacing: 0.02em;
+      background: var(--chrome);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .generator-card {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input[type="text"] {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 15px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #0a0b0e;
+      border: 1px solid #303442;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-glow);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(135deg, #e11d2e, #9f121e);
+      color: #fff;
+      box-shadow: 0 6px 18px var(--red-glow);
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.93; }
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: #343846;
+    }
+    .btn-secondary:hover { background: #222530; }
+    .status-bar {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      min-height: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .status-bar.error { color: #f87171; }
+    .status-bar.ok { color: #86efac; }
+
+    .result-actions {
+      margin-top: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .folder-info {
+      font-size: 0.88rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .folder-info strong { color: var(--text); }
+
+    .grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 680px) {
+      .wrap { padding: 28px 20px 60px; }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .result-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .result-actions .btn { width: auto; min-width: 240px; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-wrap {
+      background: #040406;
+      height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Bobby Customized Sticker Portal</h1>
+    </header>
+
+    <section class="generator-card">
+      <form id="genForm" class="form-col">
+        <input id="nameInput" type="text" placeholder="Enter your name" maxlength="60" required autocomplete="off">
+        <button id="genBtn" class="btn btn-primary" type="submit">Generate 4 PNG Stickers</button>
+      </form>
+      <div id="statusBar" class="status-bar"></div>
+    </section>
+
+    <section id="resultSection" hidden>
+      <div class="result-actions">
+        <div class="folder-info">
+          ZIP Folder Name: <strong id="folderNameLabel">—</strong>
+        </div>
+        <a id="zipDownloadBtn" class="btn btn-primary" href="#">Download All 4 Images (ZIP)</a>
+      </div>
+      <div id="cardsGrid" class="grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("genForm");
+    const nameInput = document.getElementById("nameInput");
+    const genBtn = document.getElementById("genBtn");
+    const statusBar = document.getElementById("statusBar");
+    const resultSection = document.getElementById("resultSection");
+    const folderNameLabel = document.getElementById("folderNameLabel");
+    const zipDownloadBtn = document.getElementById("zipDownloadBtn");
+    const cardsGrid = document.getElementById("cardsGrid");
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      const kb = bytes / 1024;
+      if (kb < 1024) return kb.toFixed(1) + " KB";
+      return (kb / 1024).toFixed(2) + " MB";
+    }
+
+    function setStatus(msg, kind = "") {
+      statusBar.textContent = msg;
+      statusBar.className = "status-bar" + (kind ? " " + kind : "");
+    }
+
+    function renderSet(setObj) {
+      resultSection.hidden = false;
+      folderNameLabel.textContent = setObj.folder_name;
+      zipDownloadBtn.href = setObj.zip_url;
+
+      cardsGrid.innerHTML = setObj.images.map(img => `
+        <article class="card">
+          <div class="thumb-wrap">
+            <img src="${img.preview_url}" alt="${img.label}">
+          </div>
+          <div class="card-body">
+            <div class="card-title">${img.label}</div>
+            <div class="meta">
+              ${img.filename}<br>
+              Size: <strong>${img.width_cm} × ${img.height_cm} cm</strong> · ${img.width_px} × ${img.height_px} px · ${formatBytes(img.size_bytes)}
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-secondary" href="${img.download_url}">Download PNG</a>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function generate(name) {
+      genBtn.disabled = true;
+      setStatus(`Generating preview for "${name}"...`);
+      try {
+        const res = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatus(data.error || "Failed to generate stickers.", "error");
+          return;
+        }
+        renderSet(data.set);
+        setStatus(`Preview ready for "${data.set.name}". Click Download All 4 Images (ZIP) or download individually.`, "ok");
+      } catch (err) {
+        setStatus("Network error while generating stickers.", "error");
+      } finally {
+        genBtn.disabled = false;
+      }
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const val = nameInput.value.trim();
+      if (val) generate(val);
+    });
+  </script>
+</body>
+</html>
