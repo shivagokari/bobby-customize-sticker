@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bobby Customized Image Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,900&family=Libre+Baskerville:ital,wght@1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070709;
+      --panel: #111216;
+      --panel-2: #181a20;
+      --border: #262933;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --red: #e11d2e;
+      --red-glow: rgba(225, 29, 46, 0.32);
+      --chrome: linear-gradient(180deg, #ffffff 0%, #c8cdd6 48%, #7f8590 52%, #e6eaf0 100%);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, rgba(225, 29, 46, 0.14), transparent 42%), var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 14px 48px;
+    }
+    header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+      letter-spacing: 0.02em;
+      background: var(--chrome);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .generator-card {
+      margin-top: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    .form-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    input[type="text"] {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 15px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      background: #0a0b0e;
+      border: 1px solid #303442;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-glow);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(135deg, #e11d2e, #9f121e);
+      color: #fff;
+      box-shadow: 0 6px 18px var(--red-glow);
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.93; }
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: #343846;
+    }
+    .btn-secondary:hover { background: #222530; }
+    .status-bar {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      min-height: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .status-bar.error { color: #f87171; }
+    .status-bar.ok { color: #86efac; }
+
+    .result-actions {
+      margin-top: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .folder-info {
+      font-size: 0.88rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .folder-info strong { color: var(--text); }
+
+    .grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 680px) {
+      .wrap { padding: 28px 20px 60px; }
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .result-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .result-actions .btn { width: auto; min-width: 240px; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb-wrap {
+      background: #040406;
+      height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .thumb-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .card-actions {
+      margin-top: auto;
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Bobby Customized Sticker Portal</h1>
+    </header>
+
+    <section class="generator-card">
+      <form id="genForm" class="form-col">
+        <input id="nameInput" type="text" placeholder="Enter your name" maxlength="60" required autocomplete="off">
+        <button id="genBtn" class="btn btn-primary" type="submit">Generate 4 PNG Stickers</button>
+      </form>
+      <div id="statusBar" class="status-bar"></div>
+    </section>
+
+    <section id="resultSection" hidden>
+      <div class="result-actions">
+        <div class="folder-info">
+          ZIP Folder Name: <strong id="folderNameLabel">—</strong>
+        </div>
+        <button id="zipDownloadBtn" class="btn btn-primary" type="button">Download All 4 Images (ZIP)</button>
+      </div>
+      <div id="cardsGrid" class="grid"></div>
+    </section>
+  </div>
+
+  <script src="assets/jszip.min.js"></script>
+  <script>
+    const PX_PER_CM = 300 / 2.54;
+    const SPECS = [
+      {
+        key: "main",
+        label: "Main Sticker",
+        filename: "Main.png",
+        templateUrl: "assets/templates/main.png",
+        widthCm: 20.5,
+        heightCm: 36.0,
+        cx: 0.50,
+        cy: 0.594,
+        maxW: 0.87,
+        maxH: 0.076,
+        style: "serif"
+      },
+      {
+        key: "square",
+        label: "Square Sticker",
+        filename: "Square.png",
+        templateUrl: "assets/templates/square.png",
+        widthCm: 10.0,
+        heightCm: 10.0,
+        cx: 0.505,
+        cy: 0.614,
+        maxW: 0.84,
+        maxH: 0.102,
+        style: "serif"
+      },
+      {
+        key: "left",
+        label: "Left Side (charging)",
+        filename: "Left side (charging).png",
+        templateUrl: "assets/templates/left.png",
+        widthCm: 9.4,
+        heightCm: 5.3,
+        cx: 0.50,
+        cy: 0.376,
+        maxW: 0.72,
+        maxH: 0.132,
+        style: "sans"
+      },
+      {
+        key: "right",
+        label: "Right Side (button)",
+        filename: "Right side (button).png",
+        templateUrl: "assets/templates/right.png",
+        widthCm: 14.7,
+        heightCm: 5.3,
+        cx: 0.50,
+        cy: 0.376,
+        maxW: 0.72,
+        maxH: 0.142,
+        style: "sans"
+      }
+    ];
+
+    const form = document.getElementById("genForm");
+    const nameInput = document.getElementById("nameInput");
+    const genBtn = document.getElementById("genBtn");
+    const statusBar = document.getElementById("statusBar");
+    const resultSection = document.getElementById("resultSection");
+    const folderNameLabel = document.getElementById("folderNameLabel");
+    const zipDownloadBtn = document.getElementById("zipDownloadBtn");
+    const cardsGrid = document.getElementById("cardsGrid");
+
+    const templateCache = new Map();
+    let currentSet = null;
+    let activeUrls = [];
+
+    function sanitizeFolderName(name) {
+      const cleaned = name.trim().replace(/[<>:"/\\|?*]+/g, "_").replace(/[. ]+$/, "");
+      return cleaned;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      const kb = bytes / 1024;
+      if (kb < 1024) return kb.toFixed(1) + " KB";
+      return (kb / 1024).toFixed(2) + " MB";
+    }
+
+    function setStatus(msg, kind = "") {
+      statusBar.textContent = msg;
+      statusBar.className = "status-bar" + (kind ? " " + kind : "");
+    }
+
+    function loadTemplate(url) {
+      if (templateCache.has(url)) return templateCache.get(url);
+      const p = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Failed to load template: " + url));
+        img.src = url;
+      });
+      templateCache.set(url, p);
+      return p;
+    }
+
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    async function canvasTo300DpiPngBlob(canvas) {
+      const rawBlob = await new Promise(res => canvas.toBlob(res, "image/png"));
+      const src = new Uint8Array(await rawBlob.arrayBuffer());
+      // Insert 21-byte pHYs chunk (11811 px/meter = 300 DPI) immediately after IHDR (byte 33).
+      const ppm = 11811;
+      const chunk = new Uint8Array(21);
+      const dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk[4] = 112; chunk[5] = 72; chunk[6] = 89; chunk[7] = 115; // "pHYs"
+      dv.setUint32(8, ppm);
+      dv.setUint32(12, ppm);
+      chunk[16] = 1; // meter
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+
+      const out = new Uint8Array(src.length + chunk.length);
+      out.set(src.subarray(0, 33), 0);
+      out.set(chunk, 33);
+      out.set(src.subarray(33), 33 + chunk.length);
+      return new Blob([out], { type: "image/png" });
+    }
+
+    function fontString(style, sizePx) {
+      return style === "serif"
+        ? `italic 700 ${sizePx}px "Georgia", "Libre Baskerville", "Times New Roman", serif`
+        : `italic 900 ${sizePx}px "Segoe UI Black", "Arial Black", "Exo 2", sans-serif`;
+    }
+
+    function drawMetallicChromeText(ctx, text, spec, widthPx, heightPx) {
+      const stretch = spec.style === "serif" ? 1.10 : 1.24;
+      const maxW = widthPx * spec.maxW;
+      const maxH = heightPx * spec.maxH;
+
+      const refSize = 240;
+      ctx.save();
+      ctx.font = fontString(spec.style, refSize);
+      const refMetrics = ctx.measureText(text);
+      const refAscent = refMetrics.actualBoundingBoxAscent || refSize * 0.75;
+      const refDescent = refMetrics.actualBoundingBoxDescent || refSize * 0.18;
+      const refW = Math.max(1, refMetrics.width * stretch);
+      const refH = Math.max(1, refAscent + refDescent);
+      const scale = Math.min(maxW / refW, maxH / refH);
+      const fontSize = Math.max(16, Math.floor(refSize * scale));
+
+      ctx.font = fontString(spec.style, fontSize);
+      const m = ctx.measureText(text);
+      const ascent = m.actualBoundingBoxAscent || fontSize * 0.75;
+      const descent = m.actualBoundingBoxDescent || fontSize * 0.18;
+      const glyphH = ascent + descent;
+
+      const cx = widthPx * spec.cx;
+      const cy = heightPx * spec.cy;
+      const baselineY = cy + (ascent - descent) / 2;
+
+      // Render bevel + brushed metallic chrome gradient onto an offscreen canvas.
+      const textCanvas = document.createElement("canvas");
+      textCanvas.width = widthPx;
+      textCanvas.height = Math.ceil(heightPx * 0.35);
+      const localBaselineY = textCanvas.height / 2 + (ascent - descent) / 2;
+      const tctx = textCanvas.getContext("2d");
+      tctx.font = fontString(spec.style, fontSize);
+      tctx.textAlign = "center";
+      tctx.textBaseline = "alphabetic";
+
+      const topY = localBaselineY - ascent;
+      const botY = localBaselineY + descent;
+      const grad = tctx.createLinearGradient(0, topY, 0, botY);
+      grad.addColorStop(0.00, "#ffffff");
+      grad.addColorStop(0.20, "#e6eaf0");
+      grad.addColorStop(0.47, "#6c727c");
+      grad.addColorStop(0.52, "#fcfdff");
+      grad.addColorStop(0.70, "#cdd3dc");
+      grad.addColorStop(0.89, "#6a707a");
+      grad.addColorStop(1.00, "#e8ecf2");
+
+      // Crisp dark metallic outer bevel / bottom shadow on textCanvas.
+      const bevelShift = Math.max(1.5, fontSize * 0.018);
+      tctx.save();
+      tctx.translate(cx, 0);
+      tctx.scale(stretch, 1);
+      const sx = 0;
+
+      // Top-left bright bevel
+      tctx.fillStyle = "#ffffff";
+      tctx.fillText(text, sx - bevelShift / stretch, localBaselineY - bevelShift);
+
+      // Bottom-right dark bevel
+      tctx.fillStyle = "#2b2f36";
+      tctx.fillText(text, sx + bevelShift / stretch, localBaselineY + bevelShift);
+
+      // Primary brushed chrome fill
+      tctx.fillStyle = grad;
+      tctx.fillText(text, sx, localBaselineY);
+      tctx.restore();
+
+      // Draw soft 3D drop shadow onto main sticker canvas, then stamp chrome text cleanly.
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+      ctx.shadowBlur = Math.max(3, fontSize * 0.045);
+      ctx.shadowOffsetX = Math.max(2, fontSize * 0.025);
+      ctx.shadowOffsetY = Math.max(3, fontSize * 0.035);
+      ctx.drawImage(textCanvas, 0, cy - textCanvas.height / 2);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    async function renderSticker(spec, displayName) {
+      const baseImg = await loadTemplate(spec.templateUrl);
+      const widthPx = Math.round(spec.widthCm * PX_PER_CM);
+      const heightPx = Math.round(spec.heightCm * PX_PER_CM);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = widthPx;
+      canvas.height = heightPx;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(baseImg, 0, 0, widthPx, heightPx);
+
+      drawMetallicChromeText(ctx, displayName, spec, widthPx, heightPx);
+
+      const blob = await canvasTo300DpiPngBlob(canvas);
+      const previewUrl = URL.createObjectURL(blob);
+      activeUrls.push(previewUrl);
+      return {
+        label: spec.label,
+        filename: spec.filename,
+        widthCm: spec.widthCm,
+        heightCm: spec.heightCm,
+        widthPx,
+        heightPx,
+        sizeBytes: blob.size,
+        blob,
+        previewUrl
+      };
+    }
+
+    function clearPreviousUrls() {
+      for (const u of activeUrls) URL.revokeObjectURL(u);
+      activeUrls = [];
+    }
+
+    function renderSet(folderName, items) {
+      resultSection.hidden = false;
+      folderNameLabel.textContent = folderName;
+
+      cardsGrid.innerHTML = items.map((img, idx) => `
+        <article class="card">
+          <div class="thumb-wrap">
+            <img src="${img.previewUrl}" alt="${img.label}">
+          </div>
+          <div class="card-body">
+            <div class="card-title">${img.label}</div>
+            <div class="meta">
+              ${img.filename}<br>
+              ${img.widthPx} × ${img.heightPx} px · ${formatBytes(img.sizeBytes)}
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-secondary" type="button" data-idx="${idx}">Download PNG</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      cardsGrid.querySelectorAll("button[data-idx]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = items[Number(btn.dataset.idx)];
+          triggerDownload(item.blob, `${folderName} - ${item.filename}`);
+        });
+      });
+    }
+
+    function triggerDownload(blob, downloadName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function generateAll(rawName) {
+      const displayName = rawName.trim().replace(/\s+/g, " ");
+      const folderName = sanitizeFolderName(displayName);
+      if (!displayName || !folderName) {
+        setStatus("Please enter a valid name.", "error");
+        return;
+      }
+
+      genBtn.disabled = true;
+      setStatus(`Generating preview for "${displayName}"...`);
+
+      try {
+        await document.fonts.ready;
+        clearPreviousUrls();
+        const items = [];
+        for (const spec of SPECS) {
+          items.push(await renderSticker(spec, displayName));
+        }
+        currentSet = { displayName, folderName, items };
+        renderSet(folderName, items);
+        setStatus(`Preview ready for "${displayName}". Click Download All 4 Images (ZIP) or download individually.`, "ok");
+      } catch (err) {
+        setStatus(err.message || "Failed to generate stickers.", "error");
+      } finally {
+        genBtn.disabled = false;
+      }
+    }
+
+    zipDownloadBtn.addEventListener("click", async () => {
+      if (!currentSet) return;
+      if (typeof JSZip === "undefined") {
+        setStatus("ZIP library failed to load. Please refresh the page.", "error");
+        return;
+      }
+      zipDownloadBtn.disabled = true;
+      try {
+        const zip = new JSZip();
+        const folder = zip.folder(currentSet.folderName);
+        for (const item of currentSet.items) {
+          folder.file(item.filename, item.blob);
+        }
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+        triggerDownload(zipBlob, `${currentSet.folderName}.zip`);
+      } finally {
+        zipDownloadBtn.disabled = false;
+      }
+    });
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      generateAll(nameInput.value);
+    });
+  </script>
+</body>
+</html>
