@@ -247,9 +247,35 @@ def _render_chrome_text(
     return composed.crop(tight) if tight else composed
 
 
-def generate_sticker_set_bytes(name: str) -> dict:
+def _draw_top_right_order_number(img: Image.Image, order_text: str) -> None:
+    """Draw white order text in the top-right corner of the square sticker."""
+    clean = " ".join(order_text.strip().split())
+    if not clean:
+        return
+    bw, bh = img.size
+    font_path = _pick_font_path("sans_chrome")
+    max_w = round(bw * 0.28)
+    font_size = max(16, round(bh * 0.038))
+    font = ImageFont.truetype(str(font_path), font_size)
+    draw = ImageDraw.Draw(img)
+    bbox = draw.textbbox((0, 0), clean, font=font)
+    text_w = max(1, bbox[2] - bbox[0])
+    if text_w > max_w:
+        font_size = max(14, int(font_size * (max_w / text_w)))
+        font = ImageFont.truetype(str(font_path), font_size)
+    draw.text(
+        (round(bw * 0.965), round(bh * 0.035)),
+        clean,
+        font=font,
+        fill=(255, 255, 255, 255),
+        anchor="ra",
+    )
+
+
+def generate_sticker_set_bytes(name: str, order_number: str = "") -> dict:
     """Generate all 4 PNG stickers in memory for `name` without writing to disk."""
     display_name = " ".join(name.strip().split())
+    clean_order = " ".join(order_number.strip().split())
     if not display_name:
         raise ValueError("Please enter a valid name.")
 
@@ -273,6 +299,8 @@ def generate_sticker_set_bytes(name: str) -> dict:
 
         layer = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         layer.paste(text_img, (paste_x, paste_y), text_img)
+        if spec.key == "square" and clean_order:
+            _draw_top_right_order_number(layer, clean_order)
         final_img = Image.alpha_composite(base, layer).convert("RGB")
 
         buf = io.BytesIO()

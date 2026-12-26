@@ -20,7 +20,7 @@ def test_netlify_static_assets():
     assert "Bobby Customized Sticker Portal" in html
     assert "assets/jszip.min.js" in html
     assert "Noto Serif" not in html
-    for elem_id in ("statToday", "statWeekly", "statMonthly", "resetToday", "resetWeekly", "resetMonthly", "bobby_sticker_stats_v2"):
+    for elem_id in ("orderInput", "statToday", "statWeekly", "statMonthly", "resetToday", "resetWeekly", "resetMonthly", "bobby_sticker_stats_v2"):
         assert elem_id in html
 
     for spec in SPECS:
@@ -45,13 +45,18 @@ def test_local_server_serves_root_and_assets():
 
 def test_python_generator_reference():
     res = generate_sticker_set_bytes("BOBBY")
+    res_order = generate_sticker_set_bytes("BOBBY", order_number="ORD-101")
     assert len(res["images"]) == 4
-    for spec, item in zip(SPECS, res["images"], strict=True):
+    for spec, item, item_order in zip(SPECS, res["images"], res_order["images"], strict=True):
         with Image.open(BytesIO(item["bytes"])) as im:
             assert im.format == "PNG"
             assert im.size == spec.target_size
             dpi_x, dpi_y = im.info.get("dpi", (0, 0))
             assert round(dpi_x) == DPI and round(dpi_y) == DPI
+        if spec.key == "square":
+            assert item["bytes"] != item_order["bytes"]
+        else:
+            assert item["bytes"] == item_order["bytes"]
 
 
 if __name__ == "__main__":
